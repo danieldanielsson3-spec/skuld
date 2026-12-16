@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Skuld</title>
+<meta name="description" content="Håll koll på vem som är skyldig dig pengar.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skuld">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#e7e4df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171513" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--card:light-dark(#fff,#211e1b);--ink:light-dark(#111,#f1eee9);--mute:light-dark(#6f6a63,#9a948b);--line:light-dark(#dcd8d1,#2e2a26);--acc:light-dark(#c8371e,#ff6a4d)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;margin:0;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding-top:calc(env(safe-area-inset-top,0px) + clamp(32px,7vw,72px));padding-bottom:calc(env(safe-area-inset-bottom,0px) + 48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:15px;font-weight:500;color:var(--mute);margin:0 0 6px}
+.total{font-size:clamp(52px,14vw,88px);font-weight:700;line-height:1;letter-spacing:-.03em;margin:0}
+.total small{font-size:.38em;font-weight:500;color:var(--mute);letter-spacing:0;margin-left:.2em}
+.sub{color:var(--mute);margin:10px 0 36px}
+form{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 52px;gap:8px;margin-bottom:28px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 16px;height:52px;width:100%;-webkit-appearance:none}
+input::placeholder{color:var(--mute)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#note{grid-column:1/-1}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.add{background:var(--ink);color:var(--bg);border-radius:14px;font-size:26px;line-height:1;height:52px}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border-radius:20px;overflow:hidden}
+li{display:flex;align-items:center;gap:14px;padding:14px 16px;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+.chk{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;padding:0}
+.chk:hover{border-color:var(--acc)}
+.paid .chk{background:var(--acc);border-color:var(--acc);color:#fff}
+.who{flex:1;min-width:0}
+.who b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who span{display:block;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paid .who b,.paid .amt{color:var(--mute);text-decoration:line-through}
+.del{width:44px;height:44px;margin:-8px -10px -8px -6px;color:var(--mute);font-size:20px;flex:none}
+.del:hover{color:var(--acc)}
+.empty{text-align:center;color:var(--mute);padding:40px 16px;border:1.5px dashed var(--line);border-radius:20px}
+h2{font-size:13px;font-weight:500;color:var(--mute);margin:32px 0 10px}
+.tools{display:flex;justify-content:center;gap:4px;margin-top:36px;font-size:13px;color:var(--mute)}
+.tools button,.tools label{padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--mute)}
+.tools button:hover,.tools label:hover{color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin-top:8px;text-align:center;min-height:1.5em}
+@media(prefers-reduced-motion:no-preference){li{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Skulder till mig</h1>
+  <p class="total" id="total">0<small>kr</small></p>
+  <p class="sub" id="sub">Ingen är skyldig dig något just nu.</p>
+
+  <form id="f" autocomplete="off">
+    <input id="name" placeholder="Namn" required maxlength="60" aria-label="Namn" enterkeyhint="next">
+    <input id="amount" placeholder="Belopp" inputmode="decimal" required aria-label="Belopp i kronor" enterkeyhint="done">
+    <button class="add" aria-label="Lägg till">+</button>
+    <input id="note" placeholder="Vad gäller det? (valfritt)" maxlength="120" aria-label="Vad gäller det" enterkeyhint="done">
+  </form>
+
+  <div id="open"></div>
+  <div id="done"></div>
+
+  <div class="tools">
+    <button id="exp" type="button">Säkerhetskopiera</button>
+    <label>Återställ<input id="imp" type="file" accept="application/json,.json" hidden></label>
+  </div>
+  <p class="note" id="status"></p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('sv-SE');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS='skulder-v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(LS))||[]}catch(e){return []}};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){say('Kunde inte spara.')}};
+const say=t=>{$('status').textContent=t;clearTimeout(say.t);if(t)say.t=setTimeout(()=>$('status').textContent='',4000)};
+let items=load();
+
+const day=ts=>new Date(ts).toLocaleDateString('sv-SE',{day:'numeric',month:'short'});
+
+function row(it){
+  const meta=[it.note,day(it.at)].filter(Boolean).map(esc).join(' · ');
+  return `<li class="${it.paid?'paid':''}" data-id="${esc(it.id)}">
+    <button class="chk" data-a="toggle" aria-label="${it.paid?'Markera som obetald':'Markera som betald'}">${it.paid?'✓':''}</button>
+    <div class="who"><b>${esc(it.name)}</b><span>${meta}</span></div>
+    <span class="amt">${fmt(it.amount)} kr</span>
+    <button class="del" data-a="del" aria-label="Ta bort">×</button>
+  </li>`;
+}
+
+function render(){
+  const open=items.filter(i=>!i.paid).sort((a,b)=>b.at-a.at);
+  const done=items.filter(i=>i.paid).sort((a,b)=>(b.paidAt||0)-(a.paidAt||0));
+  const sum=open.reduce((s,i)=>s+(+i.amount||0),0);
+  $('total').innerHTML=`${fmt(sum)}<small>kr</small>`;
+  const people=new Set(open.map(i=>i.name.trim().toLowerCase())).size;
+  $('sub').textContent=open.length?`${people} ${people==1?'person':'personer'} är skyldig${people==1?'':'a'} dig.`:'Ingen är skyldig dig något just nu.';
+  $('open').innerHTML=open.length?`<ul>${open.map(row).join('')}</ul>`:(done.length?'':`<div class="empty">Skriv ett namn och ett belopp ovan för att komma igång.</div>`);
+  $('done').innerHTML=done.length?`<h2>Betalda</h2><ul>${done.map(row).join('')}</ul>`:'';
+}
+const commit=()=>{save();render()};
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('name').value.trim();
+  const amount=parseFloat($('amount').value.replace(/\s/g,'').replace(',','.'));
+  if(!name||!(amount>0)){$('amount').focus();return}
+  items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,amount,note:$('note').value.trim(),at:Date.now(),paid:false});
+  commit();$('f').reset();$('name').focus();
+});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const id=b.closest('li').dataset.id;const it=items.find(i=>i.id===id);if(!it)return;
+  if(b.dataset.a==='toggle'){it.paid=!it.paid;it.paidAt=it.paid?Date.now():null;commit()}
+  if(b.dataset.a==='del'){
+    if(b.dataset.sure){items=items.filter(i=>i.id!==id);commit()}
+    else{b.dataset.sure=1;b.textContent='Ta bort?';b.style.width='auto';b.style.fontSize='13px';b.style.color='var(--acc)';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='×';b.removeAttribute('style')}},3000)}
+  }
+});
+
+// Säkerhetskopia: dela/ladda ner som JSON, och läs tillbaka.
+$('exp').addEventListener('click',async()=>{
+  const name=`skuld-${new Date().toISOString().slice(0,10)}.json`;
+  const file=new File([JSON.stringify(items,null,1)],name,{type:'application/json'});
+  try{
+    if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Skuld'});return}
+  }catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$('imp').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(!Array.isArray(data)||!data.every(i=>i&&i.id&&typeof i.name==='string'&&+i.amount>0))throw 0;
+    if(items.length&&!confirm(`Ersätta dina ${items.length} poster med ${data.length} från säkerhetskopian?`))return;
+    items=data;commit();say('Återställd.');
+  }catch(_){say('Filen gick inte att läsa.')}
+});
+
+addEventListener('storage',e=>{if(e.key===LS){items=load();render()}});
+render();
+
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
